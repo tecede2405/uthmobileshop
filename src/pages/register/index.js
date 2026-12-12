@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
+import { FaUser, FaEnvelope, FaLock, FaEye, FaEyeSlash } from "react-icons/fa";
+import logo from "../../assets/image/logo.png";
 import Header from "../../components/header";
 import Footer from "../../components/footer";
-import "./style.css";
+import "../login/style.css";
 
 function Register() {
   const API_URL = process.env.REACT_APP_API_URL;
@@ -11,14 +13,18 @@ function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
-   // Cuộn lên đầu
-    useEffect(() => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
 
     if (password !== confirmPassword) {
       Swal.fire({
@@ -29,6 +35,7 @@ function Register() {
       return;
     }
 
+    setSubmitting(true);
     try {
       const res = await fetch(`${API_URL}/auth/register`, {
         method: "POST",
@@ -42,12 +49,11 @@ function Register() {
         Swal.fire({
           icon: "success",
           title: "Đăng ký thành công!",
-          text : "Hãy đăng nhập tài khoản để mua hàng nhé!",
+          text: "Hãy đăng nhập tài khoản để mua hàng nhé!",
           showConfirmButton: false,
           timer: 1500,
         });
 
-        // Sau khi đăng ký xong → chuyển về login
         setTimeout(() => navigate("/login"), 1500);
       } else {
         Swal.fire({
@@ -63,76 +69,116 @@ function Register() {
         title: "Lỗi máy chủ",
         text: "Không thể kết nối đến server!",
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <>
       <Header />
-      <div className="login-container d-flex justify-content-center align-items-center vh-100 bg-light">
-        <div className="card shadow p-4" style={{ width: "400px", borderRadius: "16px" }}>
-          <h2 className="text-center mb-4">Đăng ký</h2>
+      <div className="auth-page">
+        <div className="auth-card">
+          <div className="auth-logo-wrap">
+            <img
+              src={logo}
+              alt="logo"
+              className="auth-logo"
+              onClick={() => navigate("/")}
+            />
+          </div>
+          <h2 className="auth-title">Đăng ký tài khoản</h2>
+          <p className="auth-subtitle">Tạo tài khoản mới để mua sắm nhanh chóng</p>
+
           <form onSubmit={handleSubmit}>
-            <div className="mb-3">
-              <label className="form-label">Họ và tên</label>
-              <input
-                type="text"
-                className="form-control"
-                placeholder="Nhập họ và tên..."
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-              />
+            <div className="auth-field">
+              <label className="auth-label">Họ và tên</label>
+              <div className="auth-input-wrap">
+                <FaUser className="auth-input-icon" />
+                <input
+                  type="text"
+                  className="auth-input"
+                  placeholder="Nhập họ và tên..."
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                />
+              </div>
             </div>
 
-            <div className="mb-3">
-              <label className="form-label">Email</label>
-              <input
-                type="email"
-                className="form-control"
-                placeholder="Nhập email..."
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
+            <div className="auth-field">
+              <label className="auth-label">Email</label>
+              <div className="auth-input-wrap">
+                <FaEnvelope className="auth-input-icon" />
+                <input
+                  type="email"
+                  className="auth-input"
+                  placeholder="example@gmail.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
             </div>
 
-            <div className="mb-3">
-              <label className="form-label">Mật khẩu</label>
-              <input
-                type="password"
-                className="form-control"
-                placeholder="Nhập mật khẩu..."
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+            <div className="auth-field">
+              <label className="auth-label">Mật khẩu</label>
+              <div className="auth-input-wrap">
+                <FaLock className="auth-input-icon" />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  className="auth-input"
+                  placeholder="Nhập mật khẩu..."
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-eye-btn"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label="Hiện/ẩn mật khẩu"
+                >
+                  {showPassword ? <FaEyeSlash /> : <FaEye />}
+                </button>
+              </div>
             </div>
 
-            <div className="mb-3">
-              <label className="form-label">Xác nhận mật khẩu</label>
-              <input
-                type="password"
-                className="form-control"
-                placeholder="Nhập lại mật khẩu..."
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
+            <div className="auth-field">
+              <label className="auth-label">Xác nhận mật khẩu</label>
+              <div className="auth-input-wrap">
+                <FaLock className="auth-input-icon" />
+                <input
+                  type={showConfirm ? "text" : "password"}
+                  className="auth-input"
+                  placeholder="Nhập lại mật khẩu..."
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-eye-btn"
+                  onClick={() => setShowConfirm((v) => !v)}
+                  aria-label="Hiện/ẩn mật khẩu xác nhận"
+                >
+                  {showConfirm ? <FaEyeSlash /> : <FaEye />}
+                </button>
+              </div>
             </div>
 
-            <button type="submit" className="btn btn-primary w-100">
-              Đăng ký
+            <button
+              type="submit"
+              className="auth-submit-btn"
+              disabled={submitting}
+            >
+              {submitting ? "Đang tạo tài khoản..." : "Đăng ký"}
             </button>
           </form>
 
-          <p className="text-center mt-3 mb-0">
+          <p className="auth-footer-text">
             Đã có tài khoản?{" "}
-            <span
-              className="text-primary"
-              style={{ cursor: "pointer" }}
-              onClick={() => navigate("/login")}
-            >
+            <span className="auth-link" onClick={() => navigate("/login")}>
               Đăng nhập ngay
             </span>
           </p>

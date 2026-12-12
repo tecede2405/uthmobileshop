@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ScrollToTop from "./ScrollToTop";
 import { Badge } from "antd";
+import { FaFire } from "react-icons/fa";
 
 function DiscountSection({ percentage = 10 }) {
   const API_URL = process.env.REACT_APP_API_URL;
@@ -22,14 +23,35 @@ function DiscountSection({ percentage = 10 }) {
   return (
     <>
        <img
-        src="https://cdnv2.tgdd.vn/mwg-static/tgdd/Banner/e2/c1/e2c1befdc30f51a23deac36758a3a148.png"
+        src="https://cdn2.fptshop.com.vn/unsafe/1920x0/filters:format(webp):quality(75)/H1_1440x242_5_f8901db98f.png"
         alt="Banner"
         className="banner-image"
       />
       <div className="products mt-3 mb-3">
         <ScrollToTop />
-        <h2 className="discount-title mt-1 mb-1">Sản phẩm khuyến mãi hôm nay</h2>
-        <div className="product-list row g-4">
+        <div className="section-body">
+          <div className="vertical-banner-col">
+            <img
+              src="https://cdn2.cellphones.com.vn/insecure/rs:fill:321:795/q:100/plain/https://media-asset.cellphones.com.vn/page_configs/KQFJTw5ICSlvDZhF5mg6k8KhPeIvZj5aaBZLDO3s.png"
+              alt="Ưu đãi khuyến mãi 1"
+              className="vertical-banner-img"
+              loading="lazy"
+            />
+            <img
+              src="https://cdn2.cellphones.com.vn/insecure/rs:fill:321:795/q:100/plain/https://media-asset.cellphones.com.vn/page_configs/6kCjIA4q04MuLrRm5ChDmVaMo8NUdoqEo9EQwKJQ.png"
+              alt="Ưu đãi khuyến mãi 2"
+              className="vertical-banner-img"
+              loading="lazy"
+            />
+          </div>
+          <div className="product-content-col">
+            <div className="section-heading">
+              <span className="section-heading-icon section-heading-icon-hot">
+                <FaFire />
+              </span>
+              <h2 className="section-heading-title">Sản phẩm khuyến mãi hôm nay</h2>
+            </div>
+            <div className="product-list row g-4">
           {products.length > 0 ? (
             products.map((product) => (
               <div
@@ -66,6 +88,8 @@ function DiscountSection({ percentage = 10 }) {
           ) : (
             <p>Không có sản phẩm nào giảm giá trên {percentage}%</p>
           )}
+            </div>
+          </div>
         </div>
       </div>
     </>

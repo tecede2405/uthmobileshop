@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Table, Button, Spinner, Badge } from "react-bootstrap";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Pagination } from "antd";
+import { FaPlus, FaEdit, FaTrash } from "react-icons/fa";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
 import HeaderAdmin from "../../../components/HeaderAdmin";
 import Footer from "../../../components/footer";
@@ -10,17 +12,23 @@ function AdminProductPage() {
   const API_URL = process.env.REACT_APP_API_URL;
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const limit = 5;
+  const limit = 8;
 
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
   const location = useLocation();
+  const { page: pageParam } = useParams();
 
-  // ✅ Lấy từ khóa tìm kiếm từ URL
+  // ✅ Lấy từ khóa tìm kiếm và số trang từ URL
   const queryParams = new URLSearchParams(location.search);
   const keyword = queryParams.get("name") || "";
+  const page = Math.max(Number(pageParam || queryParams.get("page") || 1), 1);
+
+  const goToPage = (targetPage) => {
+    const search = keyword ? `?name=${encodeURIComponent(keyword)}` : "";
+    navigate(`/admin/products/page/${targetPage}${search}`);
+  };
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -81,7 +89,7 @@ function AdminProductPage() {
       setTotal((prevTotal) => prevTotal - 1);
 
       if (products.length === 1 && page > 1) {
-        setPage((prevPage) => prevPage - 1);
+        goToPage(page - 1);
       } else {
         setLoading(true);
       }
@@ -164,26 +172,21 @@ function AdminProductPage() {
   };
 
   const renderPagination = () => {
-    const totalPages = Math.ceil(total / limit);
-    if (totalPages <= 1 || total === 0) return null;
+    if (total === 0) return null;
 
     return (
-      <div className="d-flex justify-content-center mt-4 flex-wrap gap-2">
-        {Array.from({ length: totalPages }, (_, i) => {
-          const pageNumber = i + 1;
-          return (
-            <Button
-              key={pageNumber}
-              variant={page === pageNumber ? "primary" : "outline-primary"}
-              onClick={() => {
-                setLoading(true);
-                setPage(pageNumber);
-              }}
-            >
-              {pageNumber}
-            </Button>
-          );
-        })}
+      <div className="admin-pagination-wrap">
+        <Pagination
+          current={page}
+          total={total}
+          pageSize={limit}
+          showSizeChanger={false}
+          showTotal={(t, range) => `${range[0]}–${range[1]} / ${t} sản phẩm`}
+          onChange={(pageNumber) => {
+            setLoading(true);
+            goToPage(pageNumber);
+          }}
+        />
       </div>
     );
   };
@@ -191,72 +194,130 @@ function AdminProductPage() {
   return (
     <>
       <HeaderAdmin />
-      <div className="container mt-4 mb-5">
-        <h2 className="text-center mb-1">Quản lý sản phẩm</h2>
-
-        {loading ? (
-          <div className="text-center">
-            <Spinner animation="border" variant="primary" />
-          </div>
-        ) : (
-          <>
-            <div className="text-end mb-2">
-              <Button variant="success" onClick={() => navigate("/admin/products/create")}>
-                + Thêm sản phẩm mới
+      <div className="admin-products-page">
+        <div className="container">
+          <div className="admin-products-header">
+            <div>
+              <h2 className="admin-products-title">Quản lý sản phẩm</h2>
+              <p className="admin-products-subtitle">
+                {keyword
+                  ? `Kết quả tìm kiếm cho "${keyword}" (${total} sản phẩm)`
+                  : `Tổng cộng ${total} sản phẩm trong hệ thống`}
+              </p>
+            </div>
+            <div className="admin-products-actions">
+              {keyword && (
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={() => navigate("/admin/products")}
+                >
+                  Xóa lọc
+                </Button>
+              )}
+              <Button
+                variant="primary"
+                className="admin-add-btn"
+                onClick={() => navigate("/admin/products/create")}
+              >
+                <FaPlus className="me-2" />
+                Thêm sản phẩm mới
               </Button>
             </div>
+          </div>
 
-            <Table striped bordered hover responsive>
-              <thead className="text-center table-light">
-                <tr>
-                  <th>Ảnh</th>
-                  <th>Tên</th>
-                  <th>Giá</th>
-                  <th>Trạng thái</th>
-                  <th>Hành động</th>
-                </tr>
-              </thead>
-              <tbody className="text-center align-middle">
-                {products.length === 0 ? (
-                  <tr>
-                    <td colSpan="5" className="text-center text-muted">
-                      Không tìm thấy sản phẩm nào.
-                    </td>
-                  </tr>
-                ) : (
-                  products.map((item) => (
-                    <tr key={item._id}>
-                      <td data-label="Ảnh">
-                        <img src={item.thumbnail} alt={item.name} width="70" className="rounded" />
-                      </td>
-                      <td data-label="Tên">{item.name}</td>
-                      <td data-label="Giá" className="text-danger fw-bold">
-                        {item.price.toLocaleString()}
-                      </td>
-                      <td data-label="Trạng thái">{renderStatusBadge(item.status, item._id)}</td>
-                      <td data-label="Hành động">
-                        <Button
-                          variant="warning"
-                          size="sm"
-                          className="me-2"
-                          onClick={() => navigate(`/admin/products/edit/${item._id}`)}
-                        >
-                          Sửa
-                        </Button>
-                        <Button variant="danger" size="sm" onClick={() => handleDelete(item._id)}>
-                          Xóa
-                        </Button>
-                      </td>
+          {loading ? (
+            <div className="text-center py-5">
+              <Spinner animation="border" variant="primary" />
+            </div>
+          ) : (
+            <>
+              <div className="admin-table-card">
+                <Table hover responsive className="admin-products-table mb-0">
+                  <thead>
+                    <tr>
+                      <th style={{ width: "90px" }} className="text-center">Ảnh</th>
+                      <th>Sản phẩm</th>
+                      <th className="text-center">Giá bán</th>
+                      <th className="text-center">Tồn kho</th>
+                      <th className="text-center">Trạng thái</th>
+                      <th className="text-center" style={{ width: "160px" }}>Hành động</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
+                  </thead>
+                  <tbody>
+                    {products.length === 0 ? (
+                      <tr>
+                        <td colSpan="6" className="text-center text-muted py-4">
+                          Không tìm thấy sản phẩm nào.
+                        </td>
+                      </tr>
+                    ) : (
+                      products.map((item) => (
+                        <tr key={item._id}>
+                          <td data-label="Ảnh" className="text-center">
+                            <div className="admin-product-thumb-wrap">
+                              <img
+                                src={item.thumbnail}
+                                alt={item.name}
+                                className="admin-product-thumb"
+                              />
+                            </div>
+                          </td>
+                          <td data-label="Sản phẩm">
+                            <div className="admin-product-name">{item.name}</div>
+                            <div className="admin-product-meta">
+                              {item.brand} · {item.category}
+                            </div>
+                          </td>
+                          <td data-label="Giá bán" className="text-center">
+                            <span className="admin-product-price">
+                              {item.price.toLocaleString("vi-VN")}₫
+                            </span>
+                            {item.discount > 0 && (
+                              <span className="admin-product-discount">-{item.discount}%</span>
+                            )}
+                          </td>
+                          <td data-label="Tồn kho" className="text-center fw-semibold text-secondary">
+                            {item.stock ?? "—"}
+                          </td>
+                          <td data-label="Trạng thái" className="text-center">
+                            {renderStatusBadge(item.status, item._id)}
+                          </td>
+                          <td data-label="Hành động" className="text-center">
+                            <div className="admin-row-actions">
+                              <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() =>
+                                  navigate(`/admin/products/edit/${item._id}`, {
+                                    state: { from: `${location.pathname}${location.search}` },
+                                  })
+                                }
+                              >
+                                <FaEdit className="me-1" />
+                                Sửa
+                              </Button>
+                              <Button
+                                variant="outline-danger"
+                                size="sm"
+                                onClick={() => handleDelete(item._id)}
+                              >
+                                <FaTrash className="me-1" />
+                                Xóa
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </Table>
+              </div>
 
-            </Table>
-
-            {renderPagination()}
-          </>
-        )}
+              {renderPagination()}
+            </>
+          )}
+        </div>
       </div>
       <Footer />
     </>

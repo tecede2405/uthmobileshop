@@ -4,13 +4,15 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { RxAvatar } from "react-icons/rx";
 import { BsFillHandbagFill } from "react-icons/bs";
 import { CiSearch } from "react-icons/ci";
-import { AiOutlineProduct } from "react-icons/ai";
+import { FaSignOutAlt } from "react-icons/fa";
+import { AiOutlineProduct, AiOutlineDashboard } from "react-icons/ai";
+import Swal from "sweetalert2";
 
 function HeaderAdmin() {
   const [user, setUser] = useState(null);
   const [keyword, setKeyword] = useState("");
-  const inputRefHeader = useRef(null);
-  const inputRefMobile = useRef(null);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const userMenuRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -21,9 +23,20 @@ function HeaderAdmin() {
 
   useEffect(() => {
     setKeyword("");
-    if (inputRefHeader.current) inputRefHeader.current.value = "";
-    if (inputRefMobile.current) inputRefMobile.current.value = "";
+    setShowUserMenu(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setShowUserMenu(false);
+      }
+    };
+    if (showUserMenu) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showUserMenu]);
 
   const handleSearch = () => {
     if (keyword.trim()) {
@@ -32,83 +45,135 @@ function HeaderAdmin() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    navigate("/login");
+    Swal.fire({
+      title: "Bạn có chắc chắn muốn đăng xuất?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Có, đăng xuất",
+      cancelButtonText: "Hủy",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        setUser(null);
+
+        Swal.fire({
+          icon: "success",
+          title: "Đăng xuất thành công",
+          text: "Hẹn gặp lại bạn!",
+          timer: 1800,
+          showConfirmButton: false,
+        });
+
+        navigate("/login");
+      }
+    });
   };
 
   const handleLogin = () => {
     navigate("/login");
   };
 
+  const isDashboard = location.pathname === "/admin";
+  const isProducts = location.pathname.startsWith("/admin/products");
+  const isOrders = location.pathname.startsWith("/admin/orders");
+
   return (
     <>
       <header className="header-admin">
-        <div className="container page-header d-flex justify-content-between align-items-center">
-          <img
-            src={logo}
-            alt="logo"
-            className="logo-page"
-            style={{ cursor: "pointer" }}
-            onClick={() => navigate("/admin")}
-          />
+        <div className="container page-header">
+          <div className="header-left">
+            <img
+              src={logo}
+              alt="logo"
+              className="logo-page"
+              onClick={() => navigate("/admin")}
+            />
+          </div>
 
-          <div className="page-search d-flex align-items-center">
+          <div className="page-search">
             <input
               type="text"
               className="search-input"
-              placeholder="Tìm kiếm sản phẩm"
+              placeholder="Tìm kiếm sản phẩm..."
+              value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              ref={inputRefHeader}
             />
-            <CiSearch
-              className="search-button me-2"
+            <button
+              type="button"
+              className="search-submit-btn"
               onClick={handleSearch}
-              style={{ cursor: "pointer" }}
-            />
-          </div>
-
-          <div
-            className="page-contact d-flex align-items-center"
-            style={{ cursor: "pointer" }}
-            onClick={() => navigate("/admin/products")}
-          >
-            <p className="contact-title mb-0 me-2">Quản lý sản phẩm</p>
-            <AiOutlineProduct />
-          </div>
-
-          <div
-            className="page-contact d-flex align-items-center"
-            style={{ cursor: "pointer" }}
-            onClick={() => navigate("/admin/orders")}
-          >
-            <p className="contact-title mb-0 me-2">Quản lý đơn hàng</p>
-            <BsFillHandbagFill />
-          </div>
-
-          {user ? (
-            <div className="page-login d-flex align-items-center">
-              <p className="login-title mb-0 me-2">
-                <b>{user.username}</b>
-              </p>
-              <button
-                className="login-button btn btn-sm btn-outline-danger"
-                onClick={handleLogout}
-              >
-                Đăng xuất
-              </button>
-            </div>
-          ) : (
-            <div
-              className="page-login d-flex align-items-center"
-              style={{ cursor: "pointer" }}
-              onClick={handleLogin}
+              aria-label="Tìm kiếm"
             >
-              <p className="login-title mb-0 me-2">Đăng nhập</p>
-              <RxAvatar size={24} />
+              <CiSearch className="search-button" />
+            </button>
+          </div>
+
+          <div className="header-actions">
+            <div
+              className={`header-nav-item ${isDashboard ? "active" : ""}`}
+              onClick={() => navigate("/admin")}
+            >
+              <AiOutlineDashboard className="header-icon" />
+              <span className="d-none d-lg-inline">Tổng quan</span>
             </div>
-          )}
+
+            <div
+              className={`header-nav-item ${isProducts ? "active" : ""}`}
+              onClick={() => navigate("/admin/products")}
+            >
+              <AiOutlineProduct className="header-icon" />
+              <span className="d-none d-lg-inline">Sản phẩm</span>
+            </div>
+
+            <div
+              className={`header-nav-item ${isOrders ? "active" : ""}`}
+              onClick={() => navigate("/admin/orders")}
+            >
+              <BsFillHandbagFill className="header-icon" />
+              <span className="d-none d-lg-inline">Đơn hàng</span>
+            </div>
+
+            {user ? (
+              <div className="header-user-box user-dropdown-wrap" ref={userMenuRef}>
+                <span
+                  className="user-avatar-pill"
+                  onClick={() => setShowUserMenu((prev) => !prev)}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <RxAvatar size={20} />
+                  <span className="d-none d-sm-inline">{user.username}</span>
+                </span>
+
+                {showUserMenu && (
+                  <div className="user-dropdown-popover">
+                    <div className="user-modal-menu">
+                      <button
+                        type="button"
+                        className="user-modal-item user-modal-logout"
+                        onClick={() => {
+                          setShowUserMenu(false);
+                          handleLogout();
+                        }}
+                      >
+                        <span className="user-modal-item-left">
+                          <FaSignOutAlt />
+                          <span>Đăng xuất</span>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="header-nav-item" onClick={handleLogin}>
+                <RxAvatar className="header-icon" />
+                <span className="d-none d-sm-inline">Đăng nhập</span>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -116,10 +181,10 @@ function HeaderAdmin() {
         <input
           type="text"
           className="search-input"
-          placeholder="Tìm kiếm sản phẩm"
+          placeholder="Tìm kiếm sản phẩm..."
+          value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          ref={inputRefMobile}
         />
         <button className="btn btn-primary btn-sm" onClick={handleSearch}>
           Tìm kiếm

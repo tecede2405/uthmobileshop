@@ -46,6 +46,18 @@ function App() {
                 <AdminProducts />
               </AdminGuard>}
       />
+      <Route path="/admin/products/page/:page" 
+          element={
+              <AdminGuard>
+                <AdminProducts />
+              </AdminGuard>}
+      />
+      <Route path="/admin/products/:page" 
+          element={
+              <AdminGuard>
+                <AdminProducts />
+              </AdminGuard>}
+      />
       <Route path="/admin/products/edit/:id" element={
         <AdminGuard>
           <EditProductPage />

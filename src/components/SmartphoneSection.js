@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "antd";
+import { FaMobileAlt } from "react-icons/fa";
 
 function SmartphoneSection() {
   const API_URL = process.env.REACT_APP_API_URL;
@@ -26,8 +27,29 @@ function SmartphoneSection() {
         className="product-banner-image"
       />
     <div className="products mt-3">
-      <h2 className="mt-1 mb-4">Điện thoại</h2>
-      <div className="product-list row g-4">
+      <div className="section-body">
+        <div className="vertical-banner-col">
+          <img
+            src="https://cdn2.cellphones.com.vn/insecure/rs:fill:321:795/q:100/plain/https://media-asset.cellphones.com.vn/page_configs/zaD42dvtPEn5FONi0hKkCUO3RZMzwoD2cmQsw52i.png"
+            alt="Ưu đãi điện thoại 1"
+            className="vertical-banner-img"
+            loading="lazy"
+          />
+          <img
+            src="https://cdn2.cellphones.com.vn/insecure/rs:fill:321:795/q:100/plain/https://media-asset.cellphones.com.vn/page_configs/SzvYWE712FlcRWzO4CrtowfWk2iLrC4Afsp1ICVX.png"
+            alt="Ưu đãi điện thoại 2"
+            className="vertical-banner-img"
+            loading="lazy"
+          />
+        </div>
+        <div className="product-content-col">
+          <div className="section-heading">
+            <span className="section-heading-icon">
+              <FaMobileAlt />
+            </span>
+            <h2 className="section-heading-title">Điện thoại</h2>
+          </div>
+          <div className="product-list row g-4">
         {products.map((product) => (
           <div
             key={product._id}
@@ -62,6 +84,8 @@ function SmartphoneSection() {
               </Badge.Ribbon>
           </div>
         ))}
+          </div>
+        </div>
       </div>
     </div>
     </>

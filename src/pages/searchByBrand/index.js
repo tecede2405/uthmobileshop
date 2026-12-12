@@ -30,11 +30,11 @@
         return(
             <>
                 <div className="home">
-                    <img src="https://cdn2.cellphones.com.vn/insecure/rs:fill:1036:450/q:90/plain/https://dashboard.cellphones.com.vn/storage/690x300_iPhone_17_Pro_Opensale_v3.png" alt="Banner" className="product-banner-image" />
+                    <img src="https://cdn2.fptshop.com.vn/unsafe/1920x0/filters:format(webp):quality(75)/H1_1440x242_5_f8901db98f.png" alt="Banner" className="product-banner-image" />
                     <div className="products">
                         <div className="product-list row g-4">
                             {products.map(product => (
-                                <div key={product.id} className="product-card col-5 col-sm-4
+                                <div key={product._id || product.id} className="product-card col-5 col-sm-4
                                 col-md-3 col-lg-3 col-xl-2 me-2 mt-5" onClick={() => handleClick(product)}>
                                     <Badge.Ribbon
                                     text={`Giảm ${product.discount}%`}

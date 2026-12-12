@@ -10,10 +10,15 @@ function Layout() {
 
     return(
         <>
-        <Header onToggleSidebar={() => setShowSidebar(true)} />
-        <div className="container main-content">
+        <Header
+            sidebarVisible={showSidebar}
+            onToggleSidebar={() => setShowSidebar((prev) => !prev)}
+        />
+        <div className="main-content">
             <SidebarNav visible={showSidebar} onClose={() => setShowSidebar(false)} />
-            <Outlet />
+            <main className="main-outlet">
+                <Outlet />
+            </main>
         </div>
         <FooterBar />
         </>

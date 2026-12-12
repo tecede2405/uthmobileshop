@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "antd";
+import { FaTabletAlt } from "react-icons/fa";
 
 function TabletSection() {
   const API_URL = process.env.REACT_APP_API_URL;
@@ -21,13 +22,34 @@ function TabletSection() {
   return (
     <>
      <img
-        src="https://cdnv2.tgdd.vn/mwg-static/tgdd/Banner/3b/64/3b64f61a029f085e54d5a17bf267990d.png"
+        src="https://cdn2.fptshop.com.vn/unsafe/1920x0/filters:format(webp):quality(75)/H1_1440x242_5_f8901db98f.png"
         alt="Banner"
         className="product-banner-image"
     />
     <div className="products mt-3">
-      <h2 className="mt-1 mb-4">Máy tính bảng</h2>
-      <div className="product-list row g-4">
+      <div className="section-body">
+        <div className="vertical-banner-col">
+          <img
+            src="https://cdn2.cellphones.com.vn/insecure/rs:fill:321:795/q:100/plain/https://media-asset.cellphones.com.vn/page_configs/SzvYWE712FlcRWzO4CrtowfWk2iLrC4Afsp1ICVX.png"
+            alt="Ưu đãi máy tính bảng 1"
+            className="vertical-banner-img"
+            loading="lazy"
+          />
+          <img
+            src="https://cdn2.cellphones.com.vn/insecure/rs:fill:321:795/q:100/plain/https://media-asset.cellphones.com.vn/page_configs/zaD42dvtPEn5FONi0hKkCUO3RZMzwoD2cmQsw52i.png"
+            alt="Ưu đãi máy tính bảng 2"
+            className="vertical-banner-img"
+            loading="lazy"
+          />
+        </div>
+        <div className="product-content-col">
+          <div className="section-heading">
+            <span className="section-heading-icon">
+              <FaTabletAlt />
+            </span>
+            <h2 className="section-heading-title">Máy tính bảng</h2>
+          </div>
+          <div className="product-list row g-4">
         {products.map((product) => (
           <div
             key={product._id}
@@ -61,6 +83,8 @@ function TabletSection() {
             </Badge.Ribbon>
           </div>
         ))}
+          </div>
+        </div>
       </div>
     </div>
     </> 

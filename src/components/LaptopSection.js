@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "antd";
+import { FaLaptop } from "react-icons/fa";
 
 function LaptopSection() {
   const API_URL = process.env.REACT_APP_API_URL;
@@ -21,13 +22,34 @@ function LaptopSection() {
   return (
     <>
     <img
-        src="https://cdnv2.tgdd.vn/mwg-static/tgdd/Banner/73/06/7306f94c190e8ed5ce95caf5e5aa69e4.png"
+        src="https://cdn2.fptshop.com.vn/unsafe/1920x0/filters:format(webp):quality(75)/H1_1440x242_5_f8901db98f.png"
         alt="Banner"
         className="product-banner-image"
       />
     <div className="products mt-3">
-      <h2 className="mt-1 mb-4">Laptop</h2>
-      <div className="product-list row g-4">
+      <div className="section-body">
+        <div className="vertical-banner-col">
+          <img
+            src="https://cdn2.cellphones.com.vn/insecure/rs:fill:321:795/q:100/plain/https://media-asset.cellphones.com.vn/page_configs/6kCjIA4q04MuLrRm5ChDmVaMo8NUdoqEo9EQwKJQ.png"
+            alt="Ưu đãi laptop 1"
+            className="vertical-banner-img"
+            loading="lazy"
+          />
+          <img
+            src="https://cdn2.cellphones.com.vn/insecure/rs:fill:321:795/q:100/plain/https://media-asset.cellphones.com.vn/page_configs/KQFJTw5ICSlvDZhF5mg6k8KhPeIvZj5aaBZLDO3s.png"
+            alt="Ưu đãi laptop 2"
+            className="vertical-banner-img"
+            loading="lazy"
+          />
+        </div>
+        <div className="product-content-col">
+          <div className="section-heading">
+            <span className="section-heading-icon">
+              <FaLaptop />
+            </span>
+            <h2 className="section-heading-title">Laptop</h2>
+          </div>
+          <div className="product-list row g-4">
         {products.map((product) => (
           <div
             key={product._id}
@@ -61,6 +83,8 @@ function LaptopSection() {
             </Badge.Ribbon>
           </div>
         ))}
+          </div>
+        </div>
       </div>
     </div>
     </>

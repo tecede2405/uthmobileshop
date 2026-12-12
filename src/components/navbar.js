@@ -1,37 +1,48 @@
 import { Drawer, Menu, Grid, Layout } from 'antd';
 import {
-  UserOutlined,
+  MobileOutlined,
   LaptopOutlined,
-  NotificationOutlined
+  TabletOutlined,
+  AppstoreOutlined,
+  LogoutOutlined,
+  LoginOutlined
 } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import Swal from 'sweetalert2';
+import { useCart } from '../context/CartContext';
+
 const { Sider } = Layout;
 const { useBreakpoint } = Grid;
 
 function SidebarNav({ visible, onClose }) {
   const navigate = useNavigate();
-  const screens = useBreakpoint(); // 👈 Lấy thông tin kích thước màn hình
+  const [searchParams] = useSearchParams();
+  const { setCart } = useCart();
+  const screens = useBreakpoint();
+  const isDesktop = screens.md;
 
-  const isDesktop = screens.md; // md = ≥768px
+  const activeCategory = searchParams.get('category');
+  const activeBrand = searchParams.get('brand');
+  const isLoggedIn = Boolean(localStorage.getItem('token'));
 
   const brandMap = {
     iphone: 'Apple',
     samsung: 'Samsung',
     xiaomi: 'Xiaomi',
     oppo: 'Oppo',
+    vivo: 'Vivo',
     asus: 'Asus',
     acer: 'Acer',
     dell: 'Dell',
     hp: 'HP',
     lenovo: 'Lenovo',
-    air: 'iPad Air',
-    pro: 'iPad Pro'
+    apple: 'Apple',
   };
 
   const items = [
     {
       key: 'sub1',
-      icon: <UserOutlined />,
+      icon: <MobileOutlined />,
       label: 'Điện thoại',
       children: [
         { key: 'smartphone-iphone', label: 'iPhone' },
@@ -55,53 +66,131 @@ function SidebarNav({ visible, onClose }) {
     },
     {
       key: 'sub3',
-      icon: <NotificationOutlined />,
+      icon: <TabletOutlined />,
       label: 'Máy tính bảng',
       children: [
         { key: 'tablet-samsung', label: 'Samsung' },
-        { key: 'tablet-Apple', label: 'iPad Air' },
+        { key: 'tablet-apple', label: 'iPad' },
         { key: 'tablet-xiaomi', label: 'Xiaomi' }
       ]
     }
   ];
 
+  // Tìm key đang active để highlight trên Menu
+  const selectedKey = (() => {
+    if (!activeCategory || !activeBrand) return [];
+    const normalizedBrand = activeBrand.toLowerCase();
+    const matchedKey = Object.entries(brandMap).find(
+      ([, val]) => val.toLowerCase() === normalizedBrand
+    )?.[0];
+    return matchedKey ? [`${activeCategory}-${matchedKey}`] : [`${activeCategory}-${normalizedBrand}`];
+  })();
+
   const handleClick = (e) => {
     const [category, brandKey] = e.key.split('-');
     const brand = brandMap[brandKey] || brandKey;
     navigate(`/search?category=${category}&brand=${brand}`);
-    onClose(); // đóng Drawer nếu đang mở
+    onClose();
   };
 
-  // 👉 Nếu là desktop, hiển thị Sider cố định
+  const handleLogout = () => {
+    Swal.fire({
+      title: 'Bạn có chắc chắn muốn đăng xuất?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Có, đăng xuất',
+      cancelButtonText: 'Hủy',
+    }).then((result) => {
+      if (result.isConfirmed) {
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+        setCart([]);
+        onClose();
+        Swal.fire({
+          icon: 'success',
+          title: 'Đăng xuất thành công',
+          text: 'Shop hẹn gặp lại bạn nhé!',
+          timer: 1800,
+          showConfirmButton: false,
+        });
+        navigate('/login');
+      }
+    });
+  };
+
+  const renderFooterAction = () => (
+    <div className="sidebar-footer">
+      {isLoggedIn ? (
+        <button
+          type="button"
+          className="sidebar-logout-btn"
+          onClick={handleLogout}
+        >
+          <LogoutOutlined />
+          <span>Đăng xuất</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="sidebar-login-btn"
+          onClick={() => {
+            onClose();
+            navigate('/login');
+          }}
+        >
+          <LoginOutlined />
+          <span>Đăng nhập</span>
+        </button>
+      )}
+    </div>
+  );
+
   if (isDesktop) {
     return (
-      <Sider width={200} className="site-layout-background">
+      <Sider width={205} className="sidebar-modern">
         <Menu
           mode="inline"
           defaultOpenKeys={['sub1', 'sub2', 'sub3']}
+          selectedKeys={selectedKey}
           items={items}
           onClick={handleClick}
-          style={{ height: '100%', borderRight: 0 }}
+          inlineIndent={14}
+          className="sidebar-menu"
         />
+        {renderFooterAction()}
       </Sider>
     );
   }
 
-  // 👉 Nếu là mobile, hiển thị Drawer
   return (
     <Drawer
-      title="Danh mục sản phẩm"
+      title={
+        <span>
+          <AppstoreOutlined className="me-2 text-primary" />
+          Danh mục
+        </span>
+      }
       placement="left"
       onClose={onClose}
       open={visible}
-      width={250}
+      zIndex={10001}
+      width={255}
+      className="drawer-modern"
+      styles={{
+        mask: { backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)' },
+        body: { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '6px 0' }
+      }}
     >
       <Menu
         mode="inline"
         defaultOpenKeys={['sub1', 'sub2', 'sub3']}
+        selectedKeys={selectedKey}
         items={items}
         onClick={handleClick}
+        inlineIndent={14}
+        className="sidebar-menu"
       />
+      {renderFooterAction()}
     </Drawer>
   );
 }

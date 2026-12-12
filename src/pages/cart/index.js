@@ -1,23 +1,23 @@
 // src/pages/Cart.js
 import React, { useEffect } from "react";
-import { Table, Button } from "react-bootstrap";
+import { Button } from "react-bootstrap";
+import { FaShoppingCart, FaTrash, FaCreditCard } from "react-icons/fa";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 import "./style.css";
 
-
 const Cart = () => {
   const API_URL = process.env.REACT_APP_API_URL;
   const navigate = useNavigate();
   const { cart, setCart, fetchCart } = useCart();
+  const [updatingId, setUpdatingId] = React.useState(null);
   const token = localStorage.getItem("token");
 
-  // Cuộn lên đầu
   useEffect(() => {
-  window.scrollTo({ top: 0, behavior: "smooth" }); 
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
-  
+
   useEffect(() => {
     if (token) fetchCart();
     else navigate("/login");
@@ -46,8 +46,7 @@ const Cart = () => {
       if (!res.ok) throw new Error("Không thể xóa sản phẩm");
 
       const data = await res.json();
-      setCart(data.cart);
-      fetchCart();
+      setCart(data.cart || []);
 
       Swal.fire({
         icon: "success",
@@ -62,7 +61,8 @@ const Cart = () => {
   };
 
   const handleQuantityChange = async (productId, newQuantity) => {
-    if (newQuantity < 1) return;
+    if (newQuantity < 1 || updatingId === productId) return;
+    setUpdatingId(productId);
     try {
       const res = await fetch(`${API_URL}/users/cart/${productId}`, {
         method: "PATCH",
@@ -75,10 +75,11 @@ const Cart = () => {
 
       if (!res.ok) throw new Error("Không thể cập nhật số lượng");
       const data = await res.json();
-      setCart(data.cart);
-      fetchCart();
+      setCart(data.cart || []);
     } catch (err) {
       Swal.fire({ icon: "error", title: "Lỗi", text: err.message });
+    } finally {
+      setUpdatingId(null);
     }
   };
 
@@ -105,7 +106,6 @@ const Cart = () => {
       if (!res.ok) throw new Error("Không thể xóa toàn bộ giỏ hàng");
 
       setCart([]);
-      fetchCart();
 
       Swal.fire({
         icon: "success",
@@ -119,113 +119,157 @@ const Cart = () => {
     }
   };
 
+  const validItems = cart.filter((item) => item.productId);
+
   const handleCheckout = () => {
-    if (cart.length === 0) {
+    if (validItems.length === 0) {
       Swal.fire({ icon: "warning", title: "Giỏ hàng trống!" });
       return;
     }
-    navigate("/checkout", { state: { items: cart, fromCart: true } });
+    navigate("/checkout", { state: { items: validItems, fromCart: true } });
   };
+
   const getDiscountedPrice = (item) => {
-    const price = item.productId.price;
-    const discount = item.productId.discount || 0; // mặc định 0 nếu không có giảm giá
+    const price = item.productId?.price || 0;
+    const discount = item.productId?.discount || 0;
     return price * (1 - discount / 100);
   };
 
-  const totalPrice = cart.reduce(
-  (sum, item) => sum + getDiscountedPrice(item) * (item.quantity || 1),
-  0 );
+  const totalPrice = validItems.reduce(
+    (sum, item) => sum + getDiscountedPrice(item) * (item.quantity || 1),
+    0
+  );
 
-
+  const totalQuantity = validItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
 
   return (
-    <div className="cart container mt-5 mb-3">
-      <h2 className="mb-4 text-center">🛒 Giỏ hàng của bạn</h2>
+    <div className="shop-page-wrap">
+      <div className="shop-page-header">
+        <div>
+          <h2 className="shop-page-title">
+            <FaShoppingCart />
+            <span>Giỏ hàng của bạn</span>
+          </h2>
+          <p className="shop-page-subtitle">
+            {totalQuantity > 0
+              ? `Bạn đang có ${totalQuantity} sản phẩm trong giỏ`
+              : "Chưa có sản phẩm nào trong giỏ"}
+          </p>
+        </div>
 
-      {cart.length === 0 ? (
-        <p className="text-center">Giỏ hàng trống</p>
+        {validItems.length > 0 && (
+          <Button
+            variant="outline-danger"
+            size="sm"
+            className="d-inline-flex align-items-center gap-2"
+            onClick={handleClearCart}
+          >
+            <FaTrash />
+            <span>Xóa tất cả</span>
+          </Button>
+        )}
+      </div>
+
+      {validItems.length === 0 ? (
+        <div className="shop-empty-card">
+          <div className="shop-empty-icon">
+            <FaShoppingCart />
+          </div>
+          <h5 className="fw-bold mb-2">Giỏ hàng trống</h5>
+          <p className="text-muted mb-3">Hãy chọn thêm điện thoại, laptop yêu thích vào giỏ nhé.</p>
+          <Button variant="primary" onClick={() => navigate("/")}>
+            Tiếp tục mua sắm
+          </Button>
+        </div>
       ) : (
-        <>
-          <Table striped bordered hover responsive>
-            <thead className="text-center">
-              <tr>
-                <th>Ảnh</th>
-                <th>Tên sản phẩm</th>
-                <th>Giá</th>
-                <th>Số lượng</th>
-                <th>Tổng</th>
-                <th>Hành động</th>
-              </tr>
-            </thead>
-            <tbody className="text-center">
-  {cart.map((item) => (
-    <tr key={item.productId._id}>
-      <td data-label="Ảnh">
-        <img
-          src={item.productId.thumbnail}
-          alt={item.productId.name}
-          width="70"
-          style={{ borderRadius: "8px" }}
-        />
-      </td>
-      <td data-label="Tên sản phẩm">{item.productId.name}</td>
-      <td data-label="Giá">{getDiscountedPrice(item).toLocaleString()}₫</td>
-      <td data-label="Số lượng">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() =>
-            handleQuantityChange(item.productId._id, item.quantity - 1)
-          }
-        >
-          -
-        </Button>{" "}
-        {item.quantity}{" "}
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() =>
-            handleQuantityChange(item.productId._id, item.quantity + 1)
-          }
-        >
-          +
-        </Button>
-      </td>
-      <td data-label="Tổng">
-        {(getDiscountedPrice(item) * item.quantity).toLocaleString()}₫
-      </td>
-      <td data-label="Hành động">
-        <Button
-          variant="danger"
-          size="sm"
-          onClick={() => handleRemove(item.productId._id)}
-        >
-          Xóa
-        </Button>
-      </td>
-    </tr>
-  ))}
-</tbody>
+        <div className="cart-layout">
+          <div className="cart-items-col">
+            {validItems.map((item) => {
+              const product = item.productId;
+              const unitPrice = getDiscountedPrice(item);
+              const isBusy = updatingId === product._id;
 
-          </Table>
+              return (
+                <div key={product._id} className="cart-item-card">
+                  <div className="cart-item-main">
+                    <div className="cart-item-thumb-wrap">
+                      <img
+                        src={product.thumbnail}
+                        alt={product.name}
+                        className="cart-item-thumb"
+                      />
+                    </div>
+                    <div className="cart-item-info">
+                      <div className="cart-item-name">{product.name}</div>
+                      <div className="cart-item-unit-price">
+                        Đơn giá: {unitPrice.toLocaleString("vi-VN")}₫
+                      </div>
+                    </div>
+                  </div>
 
-          <div className="d-flex justify-content-between align-items-center mt-3">
-            <Button variant="outline-danger" onClick={handleClearCart}>
-              🗑️ Xóa tất cả
-            </Button>
+                  <div className="cart-item-controls">
+                    <div className="cart-qty-stepper">
+                      <button
+                        type="button"
+                        className="cart-qty-btn"
+                        disabled={item.quantity <= 1 || isBusy}
+                        onClick={() => handleQuantityChange(product._id, item.quantity - 1)}
+                      >
+                        −
+                      </button>
+                      <span className="cart-qty-value">{item.quantity}</span>
+                      <button
+                        type="button"
+                        className="cart-qty-btn"
+                        disabled={isBusy}
+                        onClick={() => handleQuantityChange(product._id, item.quantity + 1)}
+                      >
+                        +
+                      </button>
+                    </div>
 
-            <h5 className="mb-0">
-              Tổng cộng:{" "}
-              <span className="text-danger fw-bold">
-                {totalPrice.toLocaleString()}₫
-              </span>
-            </h5>
+                    <div className="cart-item-subtotal">
+                      {(unitPrice * item.quantity).toLocaleString("vi-VN")}₫
+                    </div>
 
-            <Button variant="success" onClick={handleCheckout}>
-              💳 Thanh toán
+                    <Button
+                      variant="outline-danger"
+                      size="sm"
+                      onClick={() => handleRemove(product._id)}
+                      aria-label="Xóa sản phẩm"
+                    >
+                      <FaTrash />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="cart-summary-card">
+            <h5 className="cart-summary-title">Tóm tắt đơn hàng</h5>
+            <div className="cart-summary-row">
+              <span>Số lượng sản phẩm</span>
+              <span className="fw-semibold">{totalQuantity}</span>
+            </div>
+            <div className="cart-summary-row">
+              <span>Phí giao hàng</span>
+              <span className="text-success fw-semibold">Miễn phí</span>
+            </div>
+            <div className="cart-summary-total">
+              <span>Tổng cộng</span>
+              <span className="text-danger">{totalPrice.toLocaleString("vi-VN")}₫</span>
+            </div>
+            <Button
+              variant="primary"
+              className="cart-checkout-btn d-inline-flex align-items-center justify-content-center gap-2"
+              onClick={handleCheckout}
+            >
+              <FaCreditCard />
+              <span>Tiến hành thanh toán</span>
             </Button>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
